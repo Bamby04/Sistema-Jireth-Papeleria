@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calcularTotalVenta } from '../src/domain/ventas'
+import { calcularTotalVenta, calcularSubtotal } from '../src/domain/ventas'
 
 describe('calcularTotalVenta', () => {
   it('suma precio por cantidad de cada producto', () => {
@@ -29,3 +29,11 @@ describe('calcularTotalVenta', () => {
     expect(() => calcularTotalVenta(venta)).toThrow()
   })
 })
+
+
+describe('calcularSubtotal', () => {
+  it('multiplica precio por cantidad de un producto', () => {
+    expect(calcularSubtotal({ producto: 'Folder', precio: 4, cantidad: 5 })).toBe(20)
+  })
+})
+    
