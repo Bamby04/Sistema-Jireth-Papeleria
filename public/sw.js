@@ -1,5 +1,5 @@
 // Service worker de Jireht: permite abrir la app aunque falle el internet
-const CACHE = 'jireht-v1'
+const CACHE = 'jireht-v2'
 
 // Archivos que se guardan apenas se instala la app
 const PRECACHE = [
@@ -40,8 +40,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((respuesta) => {
-          const copia = respuesta.clone()
-          caches.open(CACHE).then((cache) => cache.put('/index.html', copia))
+          // Solo guarda páginas normales, nunca redirecciones (como /admin → /login)
+          if (respuesta.ok && respuesta.type === 'basic') {
+            const copia = respuesta.clone()
+            caches.open(CACHE).then((cache) => cache.put('/index.html', copia))
+          }
           return respuesta
         })
         .catch(() => caches.match('/index.html')),
