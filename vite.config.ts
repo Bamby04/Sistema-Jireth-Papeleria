@@ -4,4 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      // Dos páginas: la app normal y el login con HTML pre-renderizado
+      input: {
+        main: 'index.html',
+        login: 'login.html',
+      },
+    },
+  },
 })

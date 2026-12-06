@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión · Ciber &amp; Papelería Jireht</title>
+    <meta
+      name="description"
+      content="Acceso del personal al sistema de ventas, inventario y servicios de Ciber & Papelería Jireht."
+    />
+    <meta name="theme-color" content="#1e3a8a" />
+    <meta name="verificacion" content="LEARN-CAP-D6F92E4B" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/responsive.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Iniciar sesión · Ciber & Papelería Jireht" />
+    <meta property="og:description" content="Acceso del personal al sistema de gestión de Jireht." />
+    <meta property="og:image" content="https://sistema-jireth.vercel.app/icon-512.png" />
+    <meta property="og:url" content="https://sistema-jireth.vercel.app/login" />
+  </head>
+  <body>
+    <!-- Pre-render del login: React lo reemplaza por el formulario real al cargar -->
+    <div id="root">
+      <main class="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <form method="post" action="/login" class="w-full max-w-sm rounded-xl bg-white p-6 shadow">
+          <h1 class="text-2xl font-bold text-blue-900">Iniciar sesión</h1>
+          <p class="mt-1 text-sm text-slate-600">Solo para el personal de Jireht</p>
+          <label class="mt-6 block text-sm font-medium text-slate-700">
+            Correo
+            <input type="email" name="email" required autocomplete="email"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2" />
+          </label>
+          <label class="mt-4 block text-sm font-medium text-slate-700">
+            Contraseña
+            <input type="password" name="password" required autocomplete="current-password"
+              class="mt-1 w-full rounded-lg border border-slate-300 p-2" />
+          </label>
+          <button type="submit" class="mt-6 w-full rounded-lg bg-blue-900 py-2 font-semibold text-white">
+            Entrar
+          </button>
+        </form>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
