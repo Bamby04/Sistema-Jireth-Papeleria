@@ -1,7 +1,87 @@
 {
-    "motor": "postgres",
-    "tablas": [
-        {
-            "filas": 1,
-            "nombre": "perfiles",
-            
+  "generado_at": "2026-12-06T19:39:42Z",
+  "motor": "postgres",
+  "tablas": [
+    {
+      "nombre": "perfiles",
+      "filas": 1,
+      "columnas": [
+        { "nombre": "id", "tipo": "uuid", "pk": true, "nulo": false },
+        { "nombre": "nombre", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "rol", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "creado_at", "tipo": "timestamp with time zone", "pk": false, "nulo": false }
+      ],
+      "indices": ["perfiles_pkey"],
+      "relaciones": [],
+      "politicas_rls": ["perfiles_select_propio_o_propietaria"]
+    },
+    {
+      "nombre": "productos",
+      "filas": 3,
+      "columnas": [
+        { "nombre": "id", "tipo": "bigint", "pk": true, "nulo": false },
+        { "nombre": "nombre", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "categoria", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "precio", "tipo": "numeric", "pk": false, "nulo": false },
+        { "nombre": "existencia", "tipo": "integer", "pk": false, "nulo": false },
+        { "nombre": "stock_minimo", "tipo": "integer", "pk": false, "nulo": false },
+        { "nombre": "activo", "tipo": "boolean", "pk": false, "nulo": false },
+        { "nombre": "creado_at", "tipo": "timestamp with time zone", "pk": false, "nulo": false }
+      ],
+      "indices": ["productos_nombre_key", "productos_pkey"],
+      "relaciones": [],
+      "politicas_rls": ["productos_gestion_propietaria", "productos_select_autenticados"]
+    },
+    {
+      "nombre": "servicios",
+      "filas": 5,
+      "columnas": [
+        { "nombre": "id", "tipo": "bigint", "pk": true, "nulo": false },
+        { "nombre": "nombre", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "tipo_cobro", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "precio", "tipo": "numeric", "pk": false, "nulo": false },
+        { "nombre": "activo", "tipo": "boolean", "pk": false, "nulo": false }
+      ],
+      "indices": ["servicios_nombre_key", "servicios_pkey"],
+      "relaciones": [],
+      "politicas_rls": ["servicios_gestion_propietaria", "servicios_select_autenticados"]
+    },
+    {
+      "nombre": "venta_lineas",
+      "filas": 0,
+      "columnas": [
+        { "nombre": "id", "tipo": "bigint", "pk": true, "nulo": false },
+        { "nombre": "venta_id", "tipo": "bigint", "pk": false, "nulo": false },
+        { "nombre": "producto_id", "tipo": "bigint", "pk": false, "nulo": true },
+        { "nombre": "servicio_id", "tipo": "bigint", "pk": false, "nulo": true },
+        { "nombre": "descripcion", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "cantidad", "tipo": "integer", "pk": false, "nulo": false },
+        { "nombre": "precio_unitario", "tipo": "numeric", "pk": false, "nulo": false },
+        { "nombre": "subtotal", "tipo": "numeric", "pk": false, "nulo": false }
+      ],
+      "indices": ["idx_venta_lineas_venta_id", "venta_lineas_pkey"],
+      "relaciones": [
+        { "columna": "producto_id", "referencia": "productos.id" },
+        { "columna": "servicio_id", "referencia": "servicios.id" },
+        { "columna": "venta_id", "referencia": "ventas.id" }
+      ],
+      "politicas_rls": ["venta_lineas_insert_propias", "venta_lineas_select_propias_o_propietaria"]
+    },
+    {
+      "nombre": "ventas",
+      "filas": 0,
+      "columnas": [
+        { "nombre": "id", "tipo": "bigint", "pk": true, "nulo": false },
+        { "nombre": "vendedor_id", "tipo": "uuid", "pk": false, "nulo": false },
+        { "nombre": "total", "tipo": "numeric", "pk": false, "nulo": false },
+        { "nombre": "metodo_pago", "tipo": "text", "pk": false, "nulo": false },
+        { "nombre": "creado_at", "tipo": "timestamp with time zone", "pk": false, "nulo": false }
+      ],
+      "indices": ["idx_ventas_creado_at", "ventas_pkey"],
+      "relaciones": [
+        { "columna": "vendedor_id", "referencia": "perfiles.id" }
+      ],
+      "politicas_rls": ["ventas_insert_propias", "ventas_select_propias_o_propietaria"]
+    }
+  ]
+}
