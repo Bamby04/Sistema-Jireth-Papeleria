@@ -1,5 +1,5 @@
 -- Exporta el esquema real de la base a JSON (formato del entregable 9)
-select jsonb_pretty(jsonb_build_object(
+select jsonb_build_object(
   'generado_at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
   'motor', 'postgres',
   'tablas', (
@@ -56,4 +56,4 @@ select jsonb_pretty(jsonb_build_object(
     from information_schema.tables t
     where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
   )
-)) as export;
+) as export;
