@@ -23,7 +23,7 @@ export default function Login() {
       setError('Correo o contraseña incorrectos')
       return
     }
-    navegar('/admin', { replace: true })
+   void navegar('/admin', { replace: true })
   }
 
   return (

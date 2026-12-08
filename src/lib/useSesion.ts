@@ -9,11 +9,14 @@ export function useSesion() {
   const [cargando, setCargando] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSesion(data.session)
-      marcarSesion(data.session !== null)
-      setCargando(false)
-    })
+        supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setSesion(data.session)
+        marcarSesion(data.session !== null)
+      })
+      .catch(() => setSesion(null))
+      .finally(() => setCargando(false))
 
     const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => {
       setSesion(nueva)
