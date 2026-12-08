@@ -52,7 +52,7 @@ export default function Admin() {
 
   async function salir() {
     await supabase.auth.signOut()
-    navegar('/login', { replace: true })
+   void navegar('/login', { replace: true })
   }
 
   return (
