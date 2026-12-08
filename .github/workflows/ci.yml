@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  calidad:
+    name: Lint, pruebas, build y SonarCloud
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar el estilo del código
+        run: npm run lint
+
+      - name: Pruebas con cobertura
+        run: npm run coverage
+
+      - name: Compilar la app
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://njrulfumbsdricwktdlo.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-sin-llave
+
+      - name: Análisis de SonarCloud
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          
