@@ -43,7 +43,8 @@ self.addEventListener('fetch', (event) => {
           // Solo guarda páginas normales, nunca redirecciones (como /admin → /login)
           if (respuesta.ok && respuesta.type === 'basic') {
             const copia = respuesta.clone()
-            caches.open(CACHE).then((cache) => cache.put('/index.html', copia))
+          
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put('/index.html', copia)))
           }
           return respuesta
         })
@@ -60,7 +61,7 @@ self.addEventListener('fetch', (event) => {
         fetch(request).then((respuesta) => {
           if (respuesta.ok) {
             const copia = respuesta.clone()
-            caches.open(CACHE).then((cache) => cache.put(request, copia))
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copia)))
           }
           return respuesta
         }),

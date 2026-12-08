@@ -47,7 +47,7 @@ export default function Admin() {
       setProductos(respProductos.data ?? [])
       setServicios(respServicios.data ?? [])
     }
-    cargar()
+    cargar().catch(() => setError('No se pudieron cargar los datos'))
   }, [])
 
   async function salir() {
