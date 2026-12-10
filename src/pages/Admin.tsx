@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { ImpresoraPanel, ProductoPanel, ServicioPanel } from '../lib/tipos'
-import { mensajeImpresora } from '../domain/impresion'
+import { mensajeImpresora, type ServicioImpresion } from '../domain/impresion'
 import Venta from '../components/Venta'
 import Inventario from '../components/Inventario'
 import Cierre from '../components/Cierre'
@@ -70,6 +70,21 @@ export default function Admin() {
   const esPropietaria = perfil?.rol === 'propietaria'
   const recargar = () => setVersion((v) => v + 1)
   const serviciosNormales = servicios.filter((s) => s.grupo !== 'impresion')
+  const serviciosImpresion: ServicioImpresion[] = servicios.flatMap((s) =>
+    s.grupo === 'impresion' && s.imp_tipo && s.imp_color && s.imp_tamano && s.imp_caras
+      ? [
+          {
+            id: s.id,
+            nombre: s.nombre,
+            precio: s.precio,
+            imp_tipo: s.imp_tipo,
+            imp_color: s.imp_color,
+            imp_tamano: s.imp_tamano,
+            imp_caras: s.imp_caras,
+          },
+        ]
+      : [],
+  )
   const pausados = serviciosNormales.filter((s) => s.pausado)
   const avisoImpresora = mensajeImpresora(impresora.estado, impresora.motivo)
   const avisos = [
@@ -132,6 +147,8 @@ export default function Admin() {
           <Venta
             productos={productos.filter((p) => p.estado === 'disponible')}
             servicios={serviciosNormales.filter((s) => !s.pausado)}
+            serviciosImpresion={serviciosImpresion}
+            estadoImpresora={impresora.estado}
             onVentaRegistrada={recargar}
           />
         )}

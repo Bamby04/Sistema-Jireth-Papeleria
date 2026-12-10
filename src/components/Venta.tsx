@@ -9,6 +9,16 @@ import {
   aLineasVenta,
   type LineaCarrito,
 } from '../domain/carrito'
+import {
+  buscarServicioImpresion,
+  mensajeImpresora,
+  puedeImprimir,
+  totalImpresion,
+  type ColorImpresion,
+  type EstadoImpresora,
+  type OpcionesImpresion,
+  type ServicioImpresion,
+} from '../domain/impresion'
 
 export interface ProductoVenta {
   id: number
@@ -41,12 +51,30 @@ interface Articulo {
 interface Props {
   productos: ProductoVenta[]
   servicios: ServicioVenta[]
+  serviciosImpresion: ServicioImpresion[]
+  estadoImpresora: EstadoImpresora
   onVentaRegistrada: () => void
 }
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫']
+const TECLAS_HOJAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫']
 
-export default function Venta({ productos, servicios, onVentaRegistrada }: Props) {
+const OPCIONES_INICIALES: OpcionesImpresion = { tipo: 'copia', color: 'bn', tamano: 'carta', caras: 'una' }
+
+const GRUPOS_IMPRESION: { campo: keyof OpcionesImpresion; titulo: string; opciones: [string, string][] }[] = [
+  { campo: 'tipo', titulo: 'Tipo', opciones: [['copia', 'Copia'], ['impresion', 'Impresión']] },
+  { campo: 'color', titulo: 'Color', opciones: [['bn', 'Blanco y negro'], ['color', 'Color']] },
+  { campo: 'tamano', titulo: 'Tamaño', opciones: [['carta', 'Carta'], ['oficio', 'Oficio']] },
+  { campo: 'caras', titulo: 'Caras', opciones: [['una', 'Una cara'], ['doble', 'Doble cara']] },
+]
+
+export default function Venta({
+  productos,
+  servicios,
+  serviciosImpresion,
+  estadoImpresora,
+  onVentaRegistrada,
+}: Props) {
   const [carrito, setCarrito] = useState<LineaCarrito[]>([])
   const [consulta, setConsulta] = useState('')
   const [seleccionado, setSeleccionado] = useState<Articulo | null>(null)
@@ -55,6 +83,9 @@ export default function Venta({ productos, servicios, onVentaRegistrada }: Props
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [imprimiendo, setImprimiendo] = useState(false)
+  const [opciones, setOpciones] = useState<OpcionesImpresion>(OPCIONES_INICIALES)
+  const [hojas, setHojas] = useState('')
 
   const articulos = useMemo<Articulo[]>(
     () => [
@@ -72,6 +103,13 @@ export default function Venta({ productos, servicios, onVentaRegistrada }: Props
 
   const resultados = buscar(articulos, consulta)
   const favoritos = articulos.filter((a) => a.favorito)
+
+  const impresoraBloqueada = estadoImpresora === 'no_funciona'
+  const servicioElegido = buscarServicioImpresion(serviciosImpresion, opciones)
+  const cantidadHojas = Number(hojas)
+  const hojasValidas = Number.isInteger(cantidadHojas) && cantidadHojas >= 1
+  const subtotalImpresion =
+    servicioElegido && hojasValidas ? totalImpresion(servicioElegido.precio, cantidadHojas) : 0
 
   function agregar(articulo: Articulo, numero: number): boolean {
     setMensaje('')
@@ -139,6 +177,59 @@ export default function Venta({ productos, servicios, onVentaRegistrada }: Props
     }
   }
 
+  function abrirImpresion() {
+    setOpciones(OPCIONES_INICIALES)
+    setHojas('')
+    setError('')
+    setMensaje('')
+    setImprimiendo(true)
+  }
+
+  function elegirOpcion(campo: keyof OpcionesImpresion, valor: string) {
+    setOpciones({ ...opciones, [campo]: valor } as OpcionesImpresion)
+    setError('')
+  }
+
+  function opcionBloqueada(campo: keyof OpcionesImpresion, valor: string): boolean {
+    return campo === 'color' && !puedeImprimir(estadoImpresora, valor as ColorImpresion)
+  }
+
+  function pulsarHojas(tecla: string) {
+    if (tecla === '⌫') setHojas(hojas.slice(0, -1))
+    else if (tecla === 'C') setHojas('')
+    else if (hojas.length < 4) setHojas(hojas === '0' ? tecla : hojas + tecla)
+  }
+
+  function confirmarImpresion() {
+    if (!puedeImprimir(estadoImpresora, opciones.color)) {
+      setError(mensajeImpresora(estadoImpresora, null) ?? 'La impresora no está disponible')
+      return
+    }
+    if (!servicioElegido) {
+      setError('Esa combinación no tiene precio todavía')
+      return
+    }
+    if (!hojasValidas) {
+      setError('Escriba cuántas hojas')
+      return
+    }
+    try {
+      setCarrito(
+        agregarAlCarrito(
+          carrito,
+          {
+            clave: `s-${servicioElegido.id}`, tipo: 'servicio', id: servicioElegido.id,
+            nombre: servicioElegido.nombre, precio: servicioElegido.precio,
+          },
+          cantidadHojas,
+        ),
+      )
+      setImprimiendo(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo agregar')
+    }
+  }
+
   async function cobrar() {
     if (carrito.length === 0) return
     setEnviando(true)
@@ -191,6 +282,17 @@ export default function Venta({ productos, servicios, onVentaRegistrada }: Props
             ))}
           </ul>
         )}
+
+        <button
+          onClick={abrirImpresion}
+          disabled={impresoraBloqueada || serviciosImpresion.length === 0}
+          className="mt-6 w-full rounded-xl bg-blue-900 p-4 text-left text-white shadow hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-600"
+        >
+          <span className="block text-lg font-bold">🖨️ Impresiones y copias</span>
+          <span className="text-sm">
+            {impresoraBloqueada ? 'Impresora fuera de servicio' : 'Elegir tipo, color, tamaño y cantidad'}
+          </span>
+        </button>
 
         <h2 className="mt-6 text-lg font-semibold text-slate-800">⭐ Más vendidos</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -259,7 +361,7 @@ export default function Venta({ productos, servicios, onVentaRegistrada }: Props
           ))}
         </div>
 
-        {error && !seleccionado && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && !seleccionado && !imprimiendo && <p className="mt-3 text-sm text-red-600">{error}</p>}
         {mensaje && <p className="mt-3 text-sm font-semibold text-green-700">{mensaje}</p>}
 
         <button
@@ -296,6 +398,74 @@ export default function Venta({ productos, servicios, onVentaRegistrada }: Props
                 Cancelar
               </button>
               <button onClick={confirmarTeclado} className="rounded-lg bg-blue-900 py-3 font-semibold text-white">
+                Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {imprimiendo && (
+        <div className="fixed inset-0 z-10 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+          <div
+            role="dialog"
+            aria-label="Impresiones y copias"
+            className="max-h-[95vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-xl"
+          >
+            <p className="text-lg font-bold">🖨️ Impresiones y copias</p>
+            {estadoImpresora === 'solo_bn' && (
+              <p className="mt-1 text-sm font-semibold text-amber-700">🟡 Por ahora solo blanco y negro</p>
+            )}
+
+            {GRUPOS_IMPRESION.map((grupo) => (
+              <div key={grupo.campo} className="mt-3">
+                <p className="text-sm font-semibold text-slate-600">{grupo.titulo}</p>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  {grupo.opciones.map(([valor, etiqueta]) => (
+                    <button
+                      key={valor}
+                      onClick={() => elegirOpcion(grupo.campo, valor)}
+                      disabled={opcionBloqueada(grupo.campo, valor)}
+                      aria-pressed={opciones[grupo.campo] === valor}
+                      className={`rounded-lg py-3 font-semibold disabled:opacity-30 ${
+                        opciones[grupo.campo] === valor ? 'bg-blue-900 text-white' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {etiqueta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            <p className="mt-3 text-sm font-semibold text-slate-600">Cantidad de hojas</p>
+            <p className="mt-1 rounded-lg bg-slate-100 p-3 text-right text-3xl font-bold">{hojas || '0'}</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {TECLAS_HOJAS.map((tecla) => (
+                <button
+                  key={tecla}
+                  onClick={() => pulsarHojas(tecla)}
+                  className="rounded-lg bg-slate-100 py-3 text-xl font-semibold active:bg-slate-200"
+                >
+                  {tecla}
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-3 flex justify-between text-lg">
+              <span className="text-slate-600">
+                {servicioElegido ? `${formatearLempiras(servicioElegido.precio)} c/u` : 'Sin precio'}
+              </span>
+              <span className="font-bold">{formatearLempiras(subtotalImpresion)}</span>
+            </p>
+
+            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button onClick={() => setImprimiendo(false)} className="rounded-lg border py-3 font-semibold">
+                Cancelar
+              </button>
+              <button onClick={confirmarImpresion} className="rounded-lg bg-blue-900 py-3 font-semibold text-white">
                 Agregar
               </button>
             </div>
