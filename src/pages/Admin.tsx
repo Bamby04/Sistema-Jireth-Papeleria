@@ -35,10 +35,10 @@ export default function Admin() {
         supabase.from('perfiles').select('nombre, rol').eq('id', usuario.user?.id ?? '').maybeSingle(),
         supabase
           .from('productos')
-          .select('id, nombre, precio, existencia, stock_minimo')
+          .select('id, nombre, precio, existencia, stock_minimo, favorito')
           .eq('activo', true)
           .order('nombre'),
-        supabase.from('servicios').select('id, nombre, tipo_cobro, precio').eq('activo', true).order('nombre'),
+          supabase.from('servicios').select('id, nombre, tipo_cobro, precio, favorito').eq('activo', true).order('nombre'),
       ])
       if (respPerfil.error || respProductos.error || respServicios.error) {
         setError('No se pudieron cargar los datos')
