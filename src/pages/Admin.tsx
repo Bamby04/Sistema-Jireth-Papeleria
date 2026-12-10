@@ -3,41 +3,42 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatearLempiras } from '../domain/dinero'
 import { estaBajoDeStock } from '../domain/inventario'
+import Venta, { type ProductoVenta, type ServicioVenta } from '../components/Venta'
+import Cierre from '../components/Cierre'
 
 interface Perfil {
   nombre: string
   rol: string
 }
 
-interface Producto {
-  id: number
-  nombre: string
-  precio: number
-  existencia: number
-  stock_minimo: number
-}
+type Pestana = 'vender' | 'inventario' | 'cierre'
 
-interface Servicio {
-  id: number
-  nombre: string
-  tipo_cobro: string
-  precio: number
-}
+const PESTANAS: { id: Pestana; etiqueta: string }[] = [
+  { id: 'vender', etiqueta: '🛒 Vender' },
+  { id: 'inventario', etiqueta: '📦 Inventario' },
+  { id: 'cierre', etiqueta: '💰 Cierre del día' },
+]
 
 export default function Admin() {
   const navegar = useNavigate()
   const [perfil, setPerfil] = useState<Perfil | null>(null)
-  const [productos, setProductos] = useState<Producto[]>([])
-  const [servicios, setServicios] = useState<Servicio[]>([])
+  const [productos, setProductos] = useState<ProductoVenta[]>([])
+  const [servicios, setServicios] = useState<ServicioVenta[]>([])
   const [error, setError] = useState('')
+  const [pestana, setPestana] = useState<Pestana>('vender')
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     async function cargar() {
       const { data: usuario } = await supabase.auth.getUser()
       const [respPerfil, respProductos, respServicios] = await Promise.all([
         supabase.from('perfiles').select('nombre, rol').eq('id', usuario.user?.id ?? '').maybeSingle(),
-        supabase.from('productos').select('id, nombre, precio, existencia, stock_minimo').order('nombre'),
-        supabase.from('servicios').select('id, nombre, tipo_cobro, precio').order('nombre'),
+        supabase
+          .from('productos')
+          .select('id, nombre, precio, existencia, stock_minimo, favorito')
+          .eq('activo', true)
+          .order('nombre'),
+          supabase.from('servicios').select('id, nombre, tipo_cobro, precio, favorito').eq('activo', true).order('nombre'),
       ])
       if (respPerfil.error || respProductos.error || respServicios.error) {
         setError('No se pudieron cargar los datos')
@@ -48,11 +49,11 @@ export default function Admin() {
       setServicios(respServicios.data ?? [])
     }
     cargar().catch(() => setError('No se pudieron cargar los datos'))
-  }, [])
+  }, [version])
 
   async function salir() {
     await supabase.auth.signOut()
-   void navegar('/login', { replace: true })
+    void navegar('/login', { replace: true })
   }
 
   return (
@@ -66,44 +67,54 @@ export default function Admin() {
             </p>
           )}
         </div>
-        <button onClick={salir} className="rounded-lg border border-slate-300 px-4 py-2">
+        <button onClick={() => void salir()} className="rounded-lg border border-slate-300 px-4 py-2">
           Cerrar sesión
         </button>
       </header>
 
+      <nav className="mt-6 flex gap-2 overflow-x-auto" aria-label="Secciones del panel">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => setPestana(p.id)}
+            aria-current={pestana === p.id ? 'page' : undefined}
+            className={`whitespace-nowrap rounded-lg px-4 py-2 font-semibold ${
+              pestana === p.id ? 'bg-blue-900 text-white' : 'bg-white text-slate-700 shadow-sm'
+            }`}
+          >
+            {p.etiqueta}
+          </button>
+        ))}
+      </nav>
+
       {error && <p className="mt-4 text-red-600">{error}</p>}
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-slate-800">Productos</h2>
-        <ul className="mt-3 grid gap-3 md:grid-cols-2">
-          {productos.map((producto) => (
-            <li key={producto.id} className="rounded-lg bg-white p-4 shadow-sm">
-              <p className="font-medium">{producto.nombre}</p>
-              <p className="text-slate-600">
-                {formatearLempiras(producto.precio)} · {producto.existencia} en existencia
-              </p>
-              {estaBajoDeStock(producto) && (
-                <p className="mt-1 text-sm font-semibold text-amber-700">⚠ Stock bajo</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <section className="mt-6">
+        {pestana === 'vender' && (
+          <Venta
+            productos={productos}
+            servicios={servicios}
+            onVentaRegistrada={() => setVersion((v) => v + 1)}
+          />
+        )}
 
-      <section className="mt-8">
-        <h2 className="text-xl font-semibold text-slate-800">Servicios</h2>
-        <ul className="mt-3 grid gap-3 md:grid-cols-2">
-          {servicios.map((servicio) => (
-            <li key={servicio.id} className="rounded-lg bg-white p-4 shadow-sm">
-              <p className="font-medium">{servicio.nombre}</p>
-              <p className="text-slate-600">
-                {servicio.tipo_cobro === 'monto_variable'
-                  ? 'Monto variable'
-                  : formatearLempiras(servicio.precio)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        {pestana === 'inventario' && (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {productos.map((producto) => (
+              <li key={producto.id} className="rounded-lg bg-white p-4 shadow-sm">
+                <p className="font-medium">{producto.nombre}</p>
+                <p className="text-slate-600">
+                  {formatearLempiras(producto.precio)} · {producto.existencia} en existencia
+                </p>
+                {estaBajoDeStock(producto) && (
+                  <p className="mt-1 text-sm font-semibold text-amber-700">⚠ Stock bajo</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {pestana === 'cierre' && <Cierre version={version} />}
       </section>
     </main>
   )
