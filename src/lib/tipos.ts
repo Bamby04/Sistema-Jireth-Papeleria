@@ -1,3 +1,5 @@
+import type { CarasImpresion, ColorImpresion, EstadoImpresora, TamanoPapel, TipoImpresion } from '../domain/impresion'
+
 export type EstadoProducto = 'disponible' | 'agotado' | 'proximamente'
 
 export interface ProductoPanel {
@@ -18,4 +20,14 @@ export interface ServicioPanel {
   favorito: boolean
   pausado: boolean
   motivo_pausa: string | null
+  grupo: string | null
+  imp_tipo: TipoImpresion | null
+  imp_color: ColorImpresion | null
+  imp_tamano: TamanoPapel | null
+  imp_caras: CarasImpresion | null
+}
+
+export interface ImpresoraPanel {
+  estado: EstadoImpresora
+  motivo: string | null
 }
