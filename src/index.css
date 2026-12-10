@@ -19,3 +19,35 @@ body {
     margin-inline: auto;
   }
 }
+/* Hoja tamaño carta del currículum */
+.hoja-carta {
+  width: 816px;
+  min-height: 1056px;
+}
+
+/* Al imprimir: solo sale el currículum, sin menús ni botones */
+@media print {
+  @page {
+    size: letter;
+    margin: 0;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #hoja-curriculum,
+  #hoja-curriculum * {
+    visibility: visible;
+  }
+  #hoja-curriculum {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    min-height: 0;
+    box-shadow: none;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

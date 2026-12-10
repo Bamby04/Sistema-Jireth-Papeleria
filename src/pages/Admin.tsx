@@ -7,16 +7,18 @@ import Venta from '../components/Venta'
 import Inventario from '../components/Inventario'
 import Cierre from '../components/Cierre'
 import Impresora from '../components/Impresora'
+import Curriculum from '../components/Curriculum'
 
 interface Perfil {
   nombre: string
   rol: string
 }
 
-type Pestana = 'vender' | 'inventario' | 'cierre'
+type Pestana = 'vender' | 'curriculum' | 'inventario' | 'cierre'
 
 const PESTANAS: { id: Pestana; etiqueta: string }[] = [
   { id: 'vender', etiqueta: '🛒 Vender' },
+  { id: 'curriculum', etiqueta: '📄 Currículum' },
   { id: 'inventario', etiqueta: '📦 Inventario' },
   { id: 'cierre', etiqueta: '💰 Cierre del día' },
 ]
@@ -152,6 +154,7 @@ export default function Admin() {
             onVentaRegistrada={recargar}
           />
         )}
+        {pestana === 'curriculum' && <Curriculum estadoImpresora={impresora.estado} />}
         {pestana === 'inventario' && (
           <Inventario
             productos={productos}
