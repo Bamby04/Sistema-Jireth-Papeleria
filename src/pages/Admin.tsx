@@ -89,7 +89,7 @@ export default function Admin() {
         </button>
       </header>
 
-      <Impresora impresora={impresora} onCambio={recargar} />
+     {esPropietaria && <Impresora impresora={impresora} onCambio={recargar} />}
 
       <nav className="mt-6 flex gap-2 overflow-x-auto" aria-label="Secciones del panel">
         {PESTANAS.map((p) => (
