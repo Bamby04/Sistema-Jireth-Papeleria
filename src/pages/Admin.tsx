@@ -72,6 +72,10 @@ export default function Admin() {
   const serviciosNormales = servicios.filter((s) => s.grupo !== 'impresion')
   const pausados = serviciosNormales.filter((s) => s.pausado)
   const avisoImpresora = mensajeImpresora(impresora.estado, impresora.motivo)
+  const avisos = [
+    ...(avisoImpresora ? [avisoImpresora] : []),
+    ...pausados.map((s) => `⚠ ${s.nombre} sin servicio${s.motivo_pausa ? `: ${s.motivo_pausa}` : ''}`),
+  ]
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8">
@@ -89,7 +93,7 @@ export default function Admin() {
         </button>
       </header>
 
-     {esPropietaria && <Impresora impresora={impresora} onCambio={recargar} />}
+      {esPropietaria && <Impresora impresora={impresora} onCambio={recargar} />}
 
       <nav className="mt-6 flex gap-2 overflow-x-auto" aria-label="Secciones del panel">
         {PESTANAS.map((p) => (
@@ -108,20 +112,18 @@ export default function Admin() {
 
       {error && <p className="mt-4 text-red-600">{error}</p>}
 
-      {avisoImpresora && (
+      {avisos.length > 0 && (
         <div
-          className={`mt-4 rounded-lg p-3 font-semibold ${
+          className={`mt-4 rounded-lg p-3 ${
             impresora.estado === 'no_funciona' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'
           }`}
         >
-          {avisoImpresora}
-        </div>
-      )}
-
-      {pausados.length > 0 && (
-        <div className="mt-4 rounded-lg bg-amber-100 p-3 text-amber-900">
-          ⚠ Sin servicio por ahora:{' '}
-          {pausados.map((s) => (s.motivo_pausa ? `${s.nombre} (${s.motivo_pausa})` : s.nombre)).join(', ')}
+          <p className="font-semibold">Avisos</p>
+          <ul className="mt-1 list-disc pl-5">
+            {avisos.map((aviso) => (
+              <li key={aviso}>{aviso}</li>
+            ))}
+          </ul>
         </div>
       )}
 
