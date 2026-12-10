@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { formatearLempiras } from '../domain/dinero'
-import { estaBajoDeStock } from '../domain/inventario'
-import Venta, { type ProductoVenta, type ServicioVenta } from '../components/Venta'
+import type { ProductoPanel, ServicioPanel } from '../lib/tipos'
+import Venta from '../components/Venta'
+import Inventario from '../components/Inventario'
 import Cierre from '../components/Cierre'
 
 interface Perfil {
@@ -22,8 +22,8 @@ const PESTANAS: { id: Pestana; etiqueta: string }[] = [
 export default function Admin() {
   const navegar = useNavigate()
   const [perfil, setPerfil] = useState<Perfil | null>(null)
-  const [productos, setProductos] = useState<ProductoVenta[]>([])
-  const [servicios, setServicios] = useState<ServicioVenta[]>([])
+  const [productos, setProductos] = useState<ProductoPanel[]>([])
+  const [servicios, setServicios] = useState<ServicioPanel[]>([])
   const [error, setError] = useState('')
   const [pestana, setPestana] = useState<Pestana>('vender')
   const [version, setVersion] = useState(0)
@@ -35,18 +35,22 @@ export default function Admin() {
         supabase.from('perfiles').select('nombre, rol').eq('id', usuario.user?.id ?? '').maybeSingle(),
         supabase
           .from('productos')
-          .select('id, nombre, precio, existencia, stock_minimo, favorito')
+          .select('id, nombre, precio, existencia, stock_minimo, favorito, estado')
           .eq('activo', true)
           .order('nombre'),
-          supabase.from('servicios').select('id, nombre, tipo_cobro, precio, favorito').eq('activo', true).order('nombre'),
+        supabase
+          .from('servicios')
+          .select('id, nombre, tipo_cobro, precio, favorito, pausado, motivo_pausa')
+          .eq('activo', true)
+          .order('nombre'),
       ])
       if (respPerfil.error || respProductos.error || respServicios.error) {
         setError('No se pudieron cargar los datos')
         return
       }
       setPerfil(respPerfil.data)
-      setProductos(respProductos.data ?? [])
-      setServicios(respServicios.data ?? [])
+      setProductos((respProductos.data ?? []) as ProductoPanel[])
+      setServicios((respServicios.data ?? []) as ServicioPanel[])
     }
     cargar().catch(() => setError('No se pudieron cargar los datos'))
   }, [version])
@@ -55,6 +59,10 @@ export default function Admin() {
     await supabase.auth.signOut()
     void navegar('/login', { replace: true })
   }
+
+  const esPropietaria = perfil?.rol === 'propietaria'
+  const recargar = () => setVersion((v) => v + 1)
+  const pausados = servicios.filter((s) => s.pausado)
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8">
@@ -89,32 +97,30 @@ export default function Admin() {
 
       {error && <p className="mt-4 text-red-600">{error}</p>}
 
+      {pausados.length > 0 && (
+        <div className="mt-4 rounded-lg bg-amber-100 p-3 text-amber-900">
+          ⚠ Sin servicio por ahora:{' '}
+          {pausados.map((s) => (s.motivo_pausa ? `${s.nombre} (${s.motivo_pausa})` : s.nombre)).join(', ')}
+        </div>
+      )}
+
       <section className="mt-6">
         {pestana === 'vender' && (
           <Venta
-            productos={productos}
-            servicios={servicios}
-            onVentaRegistrada={() => setVersion((v) => v + 1)}
+            productos={productos.filter((p) => p.estado === 'disponible')}
+            servicios={servicios.filter((s) => !s.pausado)}
+            onVentaRegistrada={recargar}
           />
         )}
-
         {pestana === 'inventario' && (
-          <ul className="grid gap-3 md:grid-cols-2">
-            {productos.map((producto) => (
-              <li key={producto.id} className="rounded-lg bg-white p-4 shadow-sm">
-                <p className="font-medium">{producto.nombre}</p>
-                <p className="text-slate-600">
-                  {formatearLempiras(producto.precio)} · {producto.existencia} en existencia
-                </p>
-                {estaBajoDeStock(producto) && (
-                  <p className="mt-1 text-sm font-semibold text-amber-700">⚠ Stock bajo</p>
-                )}
-              </li>
-            ))}
-          </ul>
+          <Inventario
+            productos={productos}
+            servicios={servicios}
+            esPropietaria={esPropietaria}
+            onCambio={recargar}
+          />
         )}
-
-        {pestana === 'cierre' && <Cierre version={version} />}
+        {pestana === 'cierre' && <Cierre version={version} esPropietaria={esPropietaria} onCambio={recargar} />}
       </section>
     </main>
   )
