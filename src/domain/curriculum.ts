@@ -93,8 +93,14 @@ export function telefonoValido(telefono: string): boolean {
   return /^(\+?504)?\d{8}$/.test(telefono.replace(/[\s-]/g, ''))
 }
 
+/** Revisa el correo sin expresiones regulares lentas: algo@dominio.algo, sin espacios. */
 export function correoValido(correo: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())
+  const texto = correo.trim()
+  const arroba = texto.indexOf('@')
+  if (arroba <= 0 || arroba !== texto.lastIndexOf('@') || /\s/.test(texto)) return false
+  const dominio = texto.slice(arroba + 1)
+  const punto = dominio.lastIndexOf('.')
+  return punto > 0 && punto < dominio.length - 1
 }
 
 /** Devuelve la lista de problemas; si está vacía, el currículum está listo. */
@@ -128,6 +134,8 @@ export function nombreArchivoPdf(nombre: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .split('-')
+    .filter(Boolean)
+    .join('-')
   return `Curriculum-${limpio || 'sin-nombre'}.pdf`
 }

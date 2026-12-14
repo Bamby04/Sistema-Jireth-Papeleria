@@ -135,7 +135,7 @@ export default function Curriculum({ estadoImpresora }: Props) {
     window.print()
   }
 
-    async function guardarPdf() {
+  async function guardarPdf() {
     if (!revisar()) return
     const hoja = document.getElementById('hoja-curriculum')
     if (!hoja) return
@@ -254,13 +254,9 @@ export default function Curriculum({ estadoImpresora }: Props) {
                 multilinea
                 maximo={400}
               />
-                          <button
-              onClick={() => void guardarPdf()}
-              disabled={generando}
-              className="rounded-lg bg-blue-900 py-3 font-bold text-white disabled:opacity-50"
-            >
-              {generando ? 'Creando…' : '📄 Guardar PDF'}
-            </button>
+              <button onClick={() => quitar('experiencia', indice)} className="text-sm text-red-600">
+                Quitar
+              </button>
             </div>
           ))}
           {datos.experiencia.length < LIMITES.experiencia && (
@@ -346,8 +342,12 @@ export default function Curriculum({ estadoImpresora }: Props) {
             >
               🖨️ Imprimir
             </button>
-            <button onClick={guardarPdf} className="rounded-lg bg-blue-900 py-3 font-bold text-white">
-              📄 Guardar PDF
+            <button
+              onClick={() => void guardarPdf()}
+              disabled={generando}
+              className="rounded-lg bg-blue-900 py-3 font-bold text-white disabled:opacity-50"
+            >
+              {generando ? 'Creando…' : '📄 Guardar PDF'}
             </button>
             <button onClick={nuevo} className="rounded-lg border border-slate-300 py-3 font-semibold">
               Nuevo
@@ -360,7 +360,7 @@ export default function Curriculum({ estadoImpresora }: Props) {
           )}
           <p className="mt-2 text-xs text-slate-500">
             Guardar PDF descarga el archivo directo para enviarlo por WhatsApp. Los datos no se guardan en el sistema.
-            Cobre en Vender: Currículum + hojas impresas..
+            Cobre en Vender: Currículum + hojas impresas.
           </p>
           {errores.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-sm text-red-600">
