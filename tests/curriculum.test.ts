@@ -91,7 +91,6 @@ describe('puedeImprimirCurriculum', () => {
   })
 })
 
-
 describe('nombreArchivoPdf', () => {
   it('quita tildes y espacios', () => {
     expect(nombreArchivoPdf('Ana María López')).toBe('Curriculum-Ana-Maria-Lopez.pdf')
@@ -101,4 +100,13 @@ describe('nombreArchivoPdf', () => {
     expect(nombreArchivoPdf('  ')).toBe('Curriculum-sin-nombre.pdf')
   })
 })
-    
+
+describe('correoValido casos extra', () => {
+  it('rechaza dos arrobas, espacios y puntos al borde', () => {
+    expect(correoValido('a@b@c.com')).toBe(false)
+    expect(correoValido('ana lopez@gmail.com')).toBe(false)
+    expect(correoValido('@gmail.com')).toBe(false)
+    expect(correoValido('ana@.com')).toBe(false)
+    expect(correoValido('ana@gmail.')).toBe(false)
+  })
+})

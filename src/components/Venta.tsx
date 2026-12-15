@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { formatearLempiras } from '../domain/dinero'
 import { buscar } from '../domain/busqueda'
@@ -75,6 +75,7 @@ export default function Venta({
   estadoImpresora,
   onVentaRegistrada,
 }: Props) {
+  const buscadorRef = useRef<HTMLInputElement>(null)
   const [carrito, setCarrito] = useState<LineaCarrito[]>([])
   const [consulta, setConsulta] = useState('')
   const [seleccionado, setSeleccionado] = useState<Articulo | null>(null)
@@ -100,6 +101,11 @@ export default function Venta({
     ],
     [productos, servicios],
   )
+
+  // Deja el cursor listo en el buscador al abrir Vender
+  useEffect(() => {
+    buscadorRef.current?.focus()
+  }, [])
 
   const resultados = buscar(articulos, consulta)
   const favoritos = articulos.filter((a) => a.favorito)
@@ -255,7 +261,7 @@ export default function Venta({
         <form onSubmit={alBuscar}>
           <input
             type="search"
-            autoFocus
+            ref={buscadorRef}
             value={consulta}
             onChange={(e) => setConsulta(e.target.value)}
             placeholder="🔍 Buscar producto o servicio y presionar Enter"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { formatearLempiras } from '../domain/dinero'
 import { calcularCierreDelDia, type CierreDelDia, type VentaResumen } from '../domain/cierre'
@@ -20,6 +20,12 @@ export default function Cierre({ version, esPropietaria, onCambio }: Props) {
   const [error, setError] = useState('')
   const [anulando, setAnulando] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
+  const motivoRef = useRef<HTMLInputElement>(null)
+
+  // Pone el cursor en el motivo cuando se abre la anulación
+  useEffect(() => {
+    if (anulando !== null) motivoRef.current?.focus()
+  }, [anulando])
 
   useEffect(() => {
     async function cargar() {
@@ -111,7 +117,7 @@ export default function Cierre({ version, esPropietaria, onCambio }: Props) {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <input
                     type="text"
-                    autoFocus
+                    ref={motivoRef}
                     maxLength={200}
                     value={motivo}
                     onChange={(e) => setMotivo(e.target.value)}
