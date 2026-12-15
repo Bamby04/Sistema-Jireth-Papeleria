@@ -481,4 +481,3 @@ export default function Venta({
     </div>
   )
 }
-  git switch fix/sonar-limpieza
